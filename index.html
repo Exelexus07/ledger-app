@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ledger — Daily Expense Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#14181D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<style>
+  :root {
+    --bg: #14181D;
+    --surface: #1C2128;
+    --surface-2: #222833;
+    --border: #2A313B;
+    --text: #E8EAED;
+    --text-dim: #8B95A1;
+    --text-faint: #565F6C;
+    --fixed: #5B8DEF;
+    --variable: #E8A33D;
+    --danger: #E5484D;
+    --good: #4FBF88;
+    --mono: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    margin: 0;
+    padding: 24px 16px 60px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+  }
+  .brand-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 24px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .day-count {
+    font-family: var(--mono);
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .day-count b { color: var(--text); font-size: 20px; display:block; font-weight: 600; }
+
+  /* Banner */
+  .banner {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--variable);
+    border-radius: 4px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .banner b { color: var(--text); }
+  .banner.hidden { display: none; }
+
+  /* Gauge / signal meter */
+  .meter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 18px 16px;
+    margin-bottom: 18px;
+  }
+  .meter-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .meter-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+  }
+  .meter-total {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+  }
+  .meter-bar {
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-2);
+    margin-bottom: 10px;
+  }
+  .meter-fixed { background: var(--fixed); height: 100%; }
+  .meter-variable { background: var(--variable); height: 100%; }
+  .meter-legend {
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  /* Form */
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .entry-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 110px;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .entry-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  input, select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 9px 10px;
+    font-family: var(--sans);
+    font-size: 13px;
+    width: 100%;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--fixed);
+  }
+  input[type="number"] { font-family: var(--mono); }
+  .type-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .type-btn {
+    flex: 1;
+    padding: 8px;
+    text-align: center;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .type-btn.active[data-type="fixed"] { background: rgba(91,141,239,0.15); border-color: var(--fixed); color: var(--fixed); }
+  .type-btn.active[data-type="variable"] { background: rgba(232,163,61,0.15); border-color: var(--variable); color: var(--variable); }
+
+  button.add-btn {
+    width: 100%;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: 5px;
+    padding: 11px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  button.add-btn:hover { opacity: 0.85; }
+
+  /* Categories bar */
+  .cat-summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .cat-summary-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .cat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--surface-2);
+  }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-name { color: var(--text-dim); }
+  .cat-amt { font-family: var(--mono); font-weight: 600; }
+
+  /* Log */
+  .log-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin: 24px 0 10px;
+  }
+  .log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .log-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .log-tag {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .log-meta { min-width: 0; }
+  .log-cat { color: var(--text); font-weight: 500; }
+  .log-sub { color: var(--text-faint); font-size: 11px; font-family: var(--mono); margin-top: 1px; }
+  .log-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .log-amt { font-family: var(--mono); font-weight: 600; }
+  .log-del {
+    background: none; border: none; color: var(--text-faint);
+    cursor: pointer; font-size: 15px; padding: 2px 6px; line-height: 1;
+  }
+  .log-del:hover { color: var(--danger); }
+  .empty-state {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13px;
+    padding: 30px 20px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+  }
+
+  /* Tips */
+  .tips {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .tips-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .tip {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 6px;
+    padding-left: 14px;
+    position: relative;
+  }
+  .tip::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--text-faint);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-eyebrow">Daily Ledger</div>
+      <h1>Expense Tracker</h1>
+    </div>
+    <div class="day-count">
+      <b id="dayCount">0</b>
+      days logged
+    </div>
+  </header>
+
+  <div class="banner" id="reviewBanner">
+    <b>Don't judge yet.</b> Give this at least 2–3 weeks before drawing conclusions — you need real data first. Review weekly, not daily; daily tracking becomes a chore people abandon.
+  </div>
+
+  <div class="meter-card">
+    <div class="meter-top">
+      <div>
+        <div class="meter-label">This month</div>
+      </div>
+      <div class="meter-total" id="monthTotal">AED 0</div>
+    </div>
+    <div class="meter-bar">
+      <div class="meter-fixed" id="barFixed" style="width:50%"></div>
+      <div class="meter-variable" id="barVariable" style="width:50%"></div>
+    </div>
+    <div class="meter-legend">
+      <span><span class="dot" style="background:var(--fixed)"></span>Fixed <span id="fixedAmt" style="color:var(--text)">AED 0</span></span>
+      <span><span class="dot" style="background:var(--variable)"></span>Variable <span id="variableAmt" style="color:var(--text)">AED 0</span></span>
+    </div>
+  </div>
+
+  <div class="entry-card">
+    <div class="type-toggle">
+      <div class="type-btn active" data-type="variable" onclick="setType('variable')">VARIABLE (day-to-day)</div>
+      <div class="type-btn" data-type="fixed" onclick="setType('fixed')">FIXED (rent, subs)</div>
+    </div>
+    <div class="entry-row">
+      <input type="number" id="inpAmt" placeholder="0.00" step="0.01">
+      <input type="text" id="inpCat" placeholder="Category (e.g. Groceries, Transport)">
+      <input type="date" id="inpDate">
+    </div>
+    <div class="entry-row2">
+      <input type="text" id="inpNote" placeholder="Note (optional)">
+    </div>
+    <button class="add-btn" onclick="addEntry()">Add expense</button>
+  </div>
+
+  <div class="cat-summary">
+    <div class="cat-summary-title">By category — this month</div>
+    <div id="catList"></div>
+  </div>
+
+  <div class="log-title">Recent entries</div>
+  <div id="logList"></div>
+
+  <div class="tips">
+    <div class="tips-title">Keep in mind</div>
+    <div class="tip">Track for at least 2–3 weeks before judging any category — you need real data first.</div>
+    <div class="tip">Fixed vs. variable is split on purpose: fixed costs (rent, subscriptions) rarely move, so the real savings almost always hide in variable spending.</div>
+    <div class="tip">Review weekly, not daily. Daily tracking often turns into a chore and gets abandoned after a couple of weeks — a Sunday-night 5-minute check is enough.</div>
+  </div>
+
+</div>
+
+<script>
+let entries = [];
+let currentType = 'variable';
+
+function setType(t) {
+  currentType = t;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.type-btn[data-type="${t}"]`).classList.add('active');
+}
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+async function loadEntries() {
+  try {
+    const raw = localStorage.getItem('expense-entries');
+    entries = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    entries = [];
+  }
+  render();
+}
+
+async function saveEntries() {
+  try {
+    localStorage.setItem('expense-entries', JSON.stringify(entries));
+  } catch (e) {
+    console.error('Storage error', e);
+  }
+}
+
+async function addEntry() {
+  const amt = parseFloat(document.getElementById('inpAmt').value);
+  const cat = document.getElementById('inpCat').value.trim();
+  const date = document.getElementById('inpDate').value || todayStr();
+  const note = document.getElementById('inpNote').value.trim();
+
+  if (!amt || amt <= 0) { flashInvalid('inpAmt'); return; }
+  if (!cat) { flashInvalid('inpCat'); return; }
+
+  entries.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    amt, cat, date, note, type: currentType
+  });
+
+  document.getElementById('inpAmt').value = '';
+  document.getElementById('inpCat').value = '';
+  document.getElementById('inpNote').value = '';
+
+  await saveEntries();
+  render();
+}
+
+function flashInvalid(id) {
+  const el = document.getElementById(id);
+  el.style.borderColor = 'var(--danger)';
+  setTimeout(() => { el.style.borderColor = 'var(--border)'; }, 900);
+}
+
+async function deleteEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  await saveEntries();
+  render();
+}
+
+function inCurrentMonth(dateStr) {
+  const d = new Date(dateStr);
+  const now = new Date();
+  return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+}
+
+function render() {
+  document.getElementById('inpDate').value = document.getElementById('inpDate').value || todayStr();
+
+  const monthEntries = entries.filter(e => inCurrentMonth(e.date));
+  const fixedTotal = monthEntries.filter(e => e.type === 'fixed').reduce((s, e) => s + e.amt, 0);
+  const variableTotal = monthEntries.filter(e => e.type === 'variable').reduce((s, e) => s + e.amt, 0);
+  const total = fixedTotal + variableTotal;
+
+  document.getElementById('monthTotal').textContent = 'AED ' + total.toFixed(2);
+  document.getElementById('fixedAmt').textContent = 'AED ' + fixedTotal.toFixed(2);
+  document.getElementById('variableAmt').textContent = 'AED ' + variableTotal.toFixed(2);
+
+  const fixedPct = total > 0 ? (fixedTotal / total) * 100 : 50;
+  const varPct = total > 0 ? (variableTotal / total) * 100 : 50;
+  document.getElementById('barFixed').style.width = fixedPct + '%';
+  document.getElementById('barVariable').style.width = varPct + '%';
+
+  // days tracked = unique dates logged, all-time
+  const uniqueDays = new Set(entries.map(e => e.date)).size;
+  document.getElementById('dayCount').textContent = uniqueDays;
+  document.getElementById('reviewBanner').classList.toggle('hidden', uniqueDays >= 14);
+
+  // category summary (this month, variable + fixed combined by category)
+  const catMap = {};
+  monthEntries.forEach(e => {
+    catMap[e.cat] = (catMap[e.cat] || 0) + e.amt;
+  });
+  const catList = document.getElementById('catList');
+  const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  if (sortedCats.length === 0) {
+    catList.innerHTML = '<div class="empty-state">No entries this month yet.</div>';
+  } else {
+    catList.innerHTML = sortedCats.map(([cat, amt]) => `
+      <div class="cat-row">
+        <span class="cat-name">${escapeHtml(cat)}</span>
+        <span class="cat-amt">AED ${amt.toFixed(2)}</span>
+      </div>
+    `).join('');
+  }
+
+  // log list, most recent first
+  const logList = document.getElementById('logList');
+  const sortedEntries = [...entries].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  if (sortedEntries.length === 0) {
+    logList.innerHTML = '<div class="empty-state">No expenses logged yet. Add your first one above.</div>';
+  } else {
+    logList.innerHTML = sortedEntries.slice(0, 40).map(e => `
+      <div class="log-item">
+        <div class="log-left">
+          <span class="log-tag" style="background:${e.type === 'fixed' ? 'var(--fixed)' : 'var(--variable)'}"></span>
+          <div class="log-meta">
+            <div class="log-cat">${escapeHtml(e.cat)}</div>
+            <div class="log-sub">${e.date}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div>
+          </div>
+        </div>
+        <div class="log-right">
+          <span class="log-amt">AED ${e.amt.toFixed(2)}</span>
+          <button class="log-del" onclick="deleteEntry('${e.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+loadEntries();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed', err));
+  });
+}
+</script>
+</body>
+</html>
