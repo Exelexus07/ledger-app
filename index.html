@@ -253,6 +253,87 @@
   .cat-name { color: var(--text-dim); }
   .cat-amt { font-family: var(--mono); font-weight: 600; }
 
+  /* Budgets */
+  .budget-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .budget-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .budget-hint {
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+  .budget-row {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--surface-2);
+  }
+  .budget-row:last-child { border-bottom: none; }
+  .budget-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .budget-cat-name { font-size: 13px; color: var(--text); }
+  .budget-status { font-size: 11px; font-family: var(--mono); }
+  .budget-status.ok { color: var(--good); }
+  .budget-status.warn { color: var(--variable); }
+  .budget-status.over { color: var(--danger); }
+  .budget-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .budget-input-row input {
+    width: 90px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .budget-progress {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .budget-progress-fill { height: 100%; border-radius: 3px; transition: width .2s; }
+  .budget-progress-fill.ok { background: var(--good); }
+  .budget-progress-fill.warn { background: var(--variable); }
+  .budget-progress-fill.over { background: var(--danger); }
+
+  /* Export */
+  .export-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    gap: 10px;
+  }
+  .export-btn {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 10px;
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    text-align: center;
+  }
+  .export-btn:hover { border-color: var(--fixed); color: var(--fixed); }
+
   /* Log */
   .log-title {
     font-family: var(--mono);
@@ -383,6 +464,19 @@
     <div id="catList"></div>
   </div>
 
+  <div class="budget-card">
+    <div class="budget-title-row">
+      <div class="cat-summary-title" style="margin-bottom:0">Category limits</div>
+      <div class="budget-hint">monthly, AED</div>
+    </div>
+    <div id="budgetList"></div>
+  </div>
+
+  <div class="export-card">
+    <div class="export-btn" onclick="exportCSV('week')">Export this week</div>
+    <div class="export-btn" onclick="exportCSV('month')">Export this month</div>
+  </div>
+
   <div class="log-title">Recent entries</div>
   <div id="logList"></div>
 
@@ -397,6 +491,7 @@
 
 <script>
 let entries = [];
+let budgets = {};
 let currentType = 'variable';
 
 const PRESET_CATS = ['Groceries', 'Transport', 'Dining', 'Fuel', 'Utilities', 'Rent', 'Subscriptions', 'Shopping', 'Health', 'Entertainment'];
@@ -440,7 +535,32 @@ async function loadEntries() {
   } catch (e) {
     entries = [];
   }
+  try {
+    const rawB = localStorage.getItem('expense-budgets');
+    budgets = rawB ? JSON.parse(rawB) : {};
+  } catch (e) {
+    budgets = {};
+  }
   render();
+}
+
+async function saveBudgets() {
+  try {
+    localStorage.setItem('expense-budgets', JSON.stringify(budgets));
+  } catch (e) {
+    console.error('Storage error', e);
+  }
+}
+
+function setBudget(cat, value) {
+  const num = parseFloat(value);
+  if (!num || num <= 0) {
+    delete budgets[cat];
+  } else {
+    budgets[cat] = num;
+  }
+  saveBudgets();
+  renderCategorySummary();
 }
 
 async function saveEntries() {
@@ -515,22 +635,8 @@ function render() {
   document.getElementById('reviewBanner').classList.toggle('hidden', uniqueDays >= 14);
 
   // category summary (this month, variable + fixed combined by category)
-  const catMap = {};
-  monthEntries.forEach(e => {
-    catMap[e.cat] = (catMap[e.cat] || 0) + e.amt;
-  });
-  const catList = document.getElementById('catList');
-  const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-  if (sortedCats.length === 0) {
-    catList.innerHTML = '<div class="empty-state">No entries this month yet.</div>';
-  } else {
-    catList.innerHTML = sortedCats.map(([cat, amt]) => `
-      <div class="cat-row">
-        <span class="cat-name">${escapeHtml(cat)}</span>
-        <span class="cat-amt">AED ${amt.toFixed(2)}</span>
-      </div>
-    `).join('');
-  }
+  renderCategorySummary();
+  renderBudgets();
 
   // log list, most recent first
   const logList = document.getElementById('logList');
@@ -554,6 +660,137 @@ function render() {
       </div>
     `).join('');
   }
+}
+
+function getCatMap(entryList) {
+  const catMap = {};
+  entryList.forEach(e => {
+    catMap[e.cat] = (catMap[e.cat] || 0) + e.amt;
+  });
+  return catMap;
+}
+
+function budgetStatus(spent, limit) {
+  if (!limit) return null;
+  const pct = (spent / limit) * 100;
+  if (pct >= 100) return 'over';
+  if (pct >= 80) return 'warn';
+  return 'ok';
+}
+
+function renderCategorySummary() {
+  const monthEntries = entries.filter(e => inCurrentMonth(e.date));
+  const catMap = getCatMap(monthEntries);
+  const catList = document.getElementById('catList');
+  const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  if (sortedCats.length === 0) {
+    catList.innerHTML = '<div class="empty-state">No entries this month yet.</div>';
+    return;
+  }
+  catList.innerHTML = sortedCats.map(([cat, amt]) => {
+    const limit = budgets[cat];
+    const status = budgetStatus(amt, limit);
+    let warnTag = '';
+    if (status === 'over') warnTag = ` <span style="color:var(--danger); font-size:11px;">· over by AED ${(amt - limit).toFixed(2)}</span>`;
+    else if (status === 'warn') warnTag = ` <span style="color:var(--variable); font-size:11px;">· near limit</span>`;
+    return `
+      <div class="cat-row">
+        <span class="cat-name">${escapeHtml(cat)}</span>
+        <span class="cat-amt">AED ${amt.toFixed(2)}${warnTag}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderBudgets() {
+  const budgetList = document.getElementById('budgetList');
+  const cats = getAllCategories();
+  const monthEntries = entries.filter(e => inCurrentMonth(e.date));
+  const catMap = getCatMap(monthEntries);
+
+  if (cats.length === 0) {
+    budgetList.innerHTML = '<div class="empty-state">Log an expense first to set limits per category.</div>';
+    return;
+  }
+
+  budgetList.innerHTML = cats.map(cat => {
+    const spent = catMap[cat] || 0;
+    const limit = budgets[cat] || '';
+    const status = budgetStatus(spent, budgets[cat]) || 'ok';
+    const pct = budgets[cat] ? Math.min(100, (spent / budgets[cat]) * 100) : 0;
+    const statusLabel = !budgets[cat] ? '' :
+      status === 'over' ? 'OVER LIMIT' :
+      status === 'warn' ? 'NEAR LIMIT' : 'ON TRACK';
+    return `
+      <div class="budget-row">
+        <div class="budget-row-top">
+          <span class="budget-cat-name">${escapeHtml(cat)}</span>
+          <span class="budget-status ${status}">${statusLabel ? statusLabel + ' · ' : ''}AED ${spent.toFixed(0)}${budgets[cat] ? ' / ' + budgets[cat] : ''}</span>
+        </div>
+        <div class="budget-input-row">
+          <div class="budget-progress"><div class="budget-progress-fill ${status}" style="width:${pct}%"></div></div>
+          <input type="number" placeholder="limit" value="${limit}" onchange="setBudget('${cat.replace(/'/g, "\\'")}', this.value)">
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getWeekRange(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(date);
+  monday.setDate(date.getDate() + diffToMonday);
+  monday.setHours(0,0,0,0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23,59,59,999);
+  return [monday, sunday];
+}
+
+function getMonthRange(d) {
+  const date = new Date(d);
+  const first = new Date(date.getFullYear(), date.getMonth(), 1);
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23,59,59,999);
+  return [first, last];
+}
+
+function exportCSV(period) {
+  const now = new Date();
+  const [start, end] = period === 'week' ? getWeekRange(now) : getMonthRange(now);
+
+  const filtered = entries.filter(e => {
+    const d = new Date(e.date);
+    return d >= start && d <= end;
+  });
+
+  if (filtered.length === 0) {
+    alert('No entries in this period yet.');
+    return;
+  }
+
+  const rows = [['Date', 'Category', 'Type', 'Amount (AED)', 'Note']];
+  filtered.sort((a,b) => a.date.localeCompare(b.date)).forEach(e => {
+    rows.push([e.date, e.cat, e.type, e.amt.toFixed(2), e.note || '']);
+  });
+
+  const csv = rows.map(r => r.map(cell => {
+    const s = String(cell).replace(/"/g, '""');
+    return /[",\n]/.test(s) ? `"${s}"` : s;
+  }).join(',')).join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const label = period === 'week' ? 'week' : 'month';
+  const stamp = now.toISOString().split('T')[0];
+  a.href = url;
+  a.download = `ledger-${label}-${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function escapeHtml(str) {
