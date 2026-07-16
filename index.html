@@ -132,6 +132,148 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
 
   /* Form */
+  /* Income card */
+  .income-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .income-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .income-input-row input {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .income-hint {
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+  .income-breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .income-stat {
+    background: var(--surface-2);
+    border-radius: 6px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .income-stat-label {
+    font-size: 10px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .income-stat-val {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .income-stat-sub {
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-top: 2px;
+  }
+  .income-stat-val.ok { color: var(--good); }
+  .income-stat-val.warn { color: var(--variable); }
+  .income-stat-val.over { color: var(--danger); }
+
+  /* Commitments */
+  .commit-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .commit-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--surface-2);
+  }
+  .commit-row:last-child { border-bottom: none; }
+  .commit-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .commit-name { font-size: 13px; color: var(--text); font-weight: 500; }
+  .commit-del {
+    background: none; border: none; color: var(--text-faint);
+    cursor: pointer; font-size: 14px; padding: 0 4px;
+  }
+  .commit-del:hover { color: var(--danger); }
+  .commit-meta {
+    font-size: 11px;
+    color: var(--text-faint);
+    font-family: var(--mono);
+    margin-bottom: 6px;
+  }
+  .commit-progress {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .commit-progress-fill { height: 100%; background: var(--fixed); border-radius: 3px; }
+  .commit-add-row {
+    display: grid;
+    grid-template-columns: 1fr 90px 90px;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .commit-add-row input {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .commit-add-btn {
+    grid-column: 1 / -1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 5px;
+    padding: 9px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .commit-add-btn:hover { border-color: var(--fixed); color: var(--fixed); }
+
+  /* Advice panel */
+  .advice-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .advice-item {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--surface-2);
+  }
+  .advice-item:last-child { border-bottom: none; }
+  .advice-icon { flex-shrink: 0; }
+  .advice-item.flag { color: var(--variable); }
+  .advice-item.danger { color: var(--danger); }
+  .advice-item.good { color: var(--good); }
+
   .entry-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -621,6 +763,31 @@
     </div>
   </div>
 
+  <div class="income-card">
+    <div class="income-input-row">
+      <span style="font-size:13px; color:var(--text-dim);">Monthly income (AED)</span>
+      <input type="number" id="inpIncome" placeholder="e.g. 12000" onchange="setIncome(this.value)">
+    </div>
+    <div class="income-hint" id="incomeHint">Add your salary to get an automatic budget split (50% fixed, 30% variable, 20% savings) and see what's left over each month.</div>
+    <div class="income-breakdown" id="incomeBreakdown" style="display:none"></div>
+  </div>
+
+  <div class="advice-card" id="adviceCard" style="display:none">
+    <div class="cat-summary-title">Where you stand</div>
+    <div id="adviceList"></div>
+  </div>
+
+  <div class="commit-card">
+    <div class="cat-summary-title">Loans & commitments</div>
+    <div id="commitList"></div>
+    <div class="commit-add-row">
+      <input type="text" id="commitName" placeholder="Name (e.g. Car loan)">
+      <input type="number" id="commitPayment" placeholder="Monthly">
+      <input type="number" id="commitBalance" placeholder="Balance left">
+    </div>
+    <button class="commit-add-btn" onclick="addCommitment()">+ Add commitment</button>
+  </div>
+
   <div class="entry-card">
     <div class="type-toggle">
       <div class="type-btn active" data-type="variable" onclick="setType('variable')">VARIABLE (day-to-day)</div>
@@ -698,6 +865,8 @@ try {
 let currentUser = null;
 let unsubEntries = null;
 let unsubBudgets = null;
+let unsubIncome = null;
+let unsubCommitments = null;
 
 function showAuthError(msg) {
   document.getElementById('authError').textContent = msg;
@@ -742,6 +911,12 @@ async function doSignup() {
 async function doLogout() {
   if (unsubEntries) unsubEntries();
   if (unsubBudgets) unsubBudgets();
+  if (unsubIncome) unsubIncome();
+  if (unsubCommitments) unsubCommitments();
+  entries = [];
+  budgets = {};
+  monthlyIncome = null;
+  commitments = [];
   await auth.signOut();
 }
 
@@ -790,12 +965,35 @@ function attachListeners(uid) {
   }, (err) => {
     console.error('Budgets sync error', err);
   });
+
+  const incomeRef = db.collection('users').doc(uid).collection('meta').doc('income');
+  unsubIncome = incomeRef.onSnapshot((doc) => {
+    monthlyIncome = doc.exists ? (doc.data().monthly || null) : null;
+    const inp = document.getElementById('inpIncome');
+    if (inp && document.activeElement !== inp) {
+      inp.value = monthlyIncome || '';
+    }
+    renderIncomeCard();
+  }, (err) => {
+    console.error('Income sync error', err);
+  });
+
+  const commitRef = db.collection('users').doc(uid).collection('meta').doc('commitments');
+  unsubCommitments = commitRef.onSnapshot((doc) => {
+    commitments = doc.exists ? (doc.data().items || []) : [];
+    renderCommitments();
+    renderIncomeCard();
+  }, (err) => {
+    console.error('Commitments sync error', err);
+  });
 }
 
 let entries = [];
 let budgets = {};
 let currentType = 'variable';
 let pendingPhoto = null; // compressed base64 data URL, or null
+let monthlyIncome = null;
+let commitments = [];
 
 const PRESET_CATS = ['Groceries', 'Transport', 'Dining', 'Fuel', 'Utilities', 'Rent', 'Subscriptions', 'Shopping', 'Health', 'Entertainment'];
 
@@ -933,6 +1131,190 @@ function setBudget(cat, value) {
   renderCategorySummary();
 }
 
+async function setIncome(value) {
+  if (!currentUser) return;
+  const num = parseFloat(value);
+  monthlyIncome = (num && num > 0) ? num : null;
+  try {
+    await db.collection('users').doc(currentUser.uid).collection('meta').doc('income')
+      .set({ monthly: monthlyIncome });
+  } catch (e) {
+    console.error('Income save error', e);
+  }
+}
+
+async function saveCommitments() {
+  if (!currentUser) return;
+  try {
+    await db.collection('users').doc(currentUser.uid).collection('meta').doc('commitments')
+      .set({ items: commitments });
+  } catch (e) {
+    console.error('Commitments save error', e);
+  }
+}
+
+function addCommitment() {
+  const name = document.getElementById('commitName').value.trim();
+  const payment = parseFloat(document.getElementById('commitPayment').value);
+  const balance = parseFloat(document.getElementById('commitBalance').value);
+
+  if (!name) { flashInvalid('commitName'); return; }
+  if (!payment || payment <= 0) { flashInvalid('commitPayment'); return; }
+
+  commitments.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, payment,
+    balance: (balance && balance > 0) ? balance : null,
+    startingBalance: (balance && balance > 0) ? balance : null
+  });
+
+  document.getElementById('commitName').value = '';
+  document.getElementById('commitPayment').value = '';
+  document.getElementById('commitBalance').value = '';
+
+  saveCommitments();
+  renderCommitments();
+  renderIncomeCard();
+}
+
+function deleteCommitment(id) {
+  commitments = commitments.filter(c => c.id !== id);
+  saveCommitments();
+  renderCommitments();
+  renderIncomeCard();
+}
+
+function monthsToPayoff(commit) {
+  if (!commit.balance || !commit.payment) return null;
+  return Math.ceil(commit.balance / commit.payment);
+}
+
+function payoffDateLabel(months) {
+  if (months === null) return null;
+  const d = new Date();
+  d.setMonth(d.getMonth() + months);
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+function renderCommitments() {
+  const list = document.getElementById('commitList');
+  if (commitments.length === 0) {
+    list.innerHTML = '<div class="empty-state">No loans or recurring payments added yet.</div>';
+    return;
+  }
+  list.innerHTML = commitments.map(c => {
+    const months = monthsToPayoff(c);
+    const payoffLabel = payoffDateLabel(months);
+    const pct = (c.balance && c.startingBalance) ? Math.max(0, 100 - (c.balance / c.startingBalance) * 100) : null;
+    return `
+      <div class="commit-row">
+        <div class="commit-top">
+          <span class="commit-name">${escapeHtml(c.name)}</span>
+          <button class="commit-del" onclick="deleteCommitment('${c.id}')">✕</button>
+        </div>
+        <div class="commit-meta">
+          AED ${c.payment.toFixed(0)}/mo
+          ${c.balance ? ` · AED ${c.balance.toFixed(0)} left` : ''}
+          ${payoffLabel ? ` · paid off ~${payoffLabel}` : ''}
+        </div>
+        ${pct !== null ? `<div class="commit-progress"><div class="commit-progress-fill" style="width:${pct}%"></div></div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderIncomeCard() {
+  const breakdown = document.getElementById('incomeBreakdown');
+  const hint = document.getElementById('incomeHint');
+  const adviceCard = document.getElementById('adviceCard');
+  const adviceList = document.getElementById('adviceList');
+
+  const monthEntries = entries.filter(e => inCurrentMonth(e.date));
+  const fixedSpent = monthEntries.filter(e => e.type === 'fixed').reduce((s, e) => s + e.amt, 0);
+  const variableSpent = monthEntries.filter(e => e.type === 'variable').reduce((s, e) => s + e.amt, 0);
+  const totalSpent = fixedSpent + variableSpent;
+  const commitTotal = commitments.reduce((s, c) => s + c.payment, 0);
+
+  if (!monthlyIncome) {
+    breakdown.style.display = 'none';
+    hint.style.display = 'block';
+    adviceCard.style.display = 'none';
+    return;
+  }
+
+  hint.style.display = 'none';
+  breakdown.style.display = 'grid';
+
+  const remaining = monthlyIncome - totalSpent;
+  const remainingClass = remaining < 0 ? 'over' : (remaining < monthlyIncome * 0.1 ? 'warn' : 'ok');
+
+  const fixedTarget = monthlyIncome * 0.5;
+  const variableTarget = monthlyIncome * 0.3;
+  const savingsTarget = monthlyIncome * 0.2;
+  const fixedClass = fixedSpent > fixedTarget ? 'over' : (fixedSpent > fixedTarget * 0.9 ? 'warn' : 'ok');
+  const variableClass = variableSpent > variableTarget ? 'over' : (variableSpent > variableTarget * 0.9 ? 'warn' : 'ok');
+
+  breakdown.innerHTML = `
+    <div class="income-stat">
+      <div class="income-stat-label">Fixed</div>
+      <div class="income-stat-val ${fixedClass}">AED ${fixedSpent.toFixed(0)}</div>
+      <div class="income-stat-sub">target ≤ ${fixedTarget.toFixed(0)}</div>
+    </div>
+    <div class="income-stat">
+      <div class="income-stat-label">Variable</div>
+      <div class="income-stat-val ${variableClass}">AED ${variableSpent.toFixed(0)}</div>
+      <div class="income-stat-sub">target ≤ ${variableTarget.toFixed(0)}</div>
+    </div>
+    <div class="income-stat">
+      <div class="income-stat-label">Left over</div>
+      <div class="income-stat-val ${remainingClass}">AED ${remaining.toFixed(0)}</div>
+      <div class="income-stat-sub">savings goal ${savingsTarget.toFixed(0)}</div>
+    </div>
+  `;
+
+  // Advice — plain observations from the numbers, not financial recommendations
+  const tips = [];
+
+  if (remaining < 0) {
+    tips.push({ cls: 'danger', text: `You're AED ${Math.abs(remaining).toFixed(0)} over your income this month so far — spending has outpaced what's coming in.` });
+  } else if (remaining < savingsTarget) {
+    tips.push({ cls: 'flag', text: `AED ${remaining.toFixed(0)} left this month — below the AED ${savingsTarget.toFixed(0)} (20%) savings goal for your income level.` });
+  } else {
+    tips.push({ cls: 'good', text: `AED ${remaining.toFixed(0)} left over so far this month — on pace to hit your savings goal.` });
+  }
+
+  if (commitTotal > 0) {
+    const commitPct = (commitTotal / monthlyIncome) * 100;
+    tips.push({ cls: commitPct > 40 ? 'danger' : (commitPct > 25 ? 'flag' : ''), text: `Loan & card commitments total AED ${commitTotal.toFixed(0)}/month — ${commitPct.toFixed(0)}% of your income before anything else is spent.` });
+  }
+
+  if (fixedSpent > fixedTarget) {
+    tips.push({ cls: 'flag', text: `Fixed costs are running AED ${(fixedSpent - fixedTarget).toFixed(0)} above the 50% guideline — hardest bucket to trim quickly, but worth knowing.` });
+  }
+
+  const catMap = getCatMap(monthEntries.filter(e => e.type === 'variable'));
+  const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
+  if (topCat && variableSpent > 0) {
+    tips.push({ cls: '', text: `${escapeHtml(topCat[0])} is your biggest variable category this month at AED ${topCat[1].toFixed(0)} — usually the easiest place to find room if you need to.` });
+  }
+
+  const soonPayoffs = commitments.filter(c => {
+    const m = monthsToPayoff(c);
+    return m !== null && m <= 6;
+  });
+  soonPayoffs.forEach(c => {
+    const m = monthsToPayoff(c);
+    tips.push({ cls: 'good', text: `${escapeHtml(c.name)} is close to paid off (~${m} month${m === 1 ? '' : 's'} left) — that'll free up AED ${c.payment.toFixed(0)}/month after.` });
+  });
+
+  if (tips.length > 0) {
+    adviceCard.style.display = 'block';
+    adviceList.innerHTML = tips.map(t => `<div class="advice-item ${t.cls}">${t.text}</div>`).join('');
+  } else {
+    adviceCard.style.display = 'none';
+  }
+}
+
 async function addEntry() {
   const amt = parseFloat(document.getElementById('inpAmt').value);
   const cat = document.getElementById('inpCat').value.trim();
@@ -985,6 +1367,7 @@ function inCurrentMonth(dateStr) {
 function render() {
   document.getElementById('inpDate').value = document.getElementById('inpDate').value || todayStr();
   renderChips();
+  renderIncomeCard();
 
   const monthEntries = entries.filter(e => inCurrentMonth(e.date));
   const fixedTotal = monthEntries.filter(e => e.type === 'fixed').reduce((s, e) => s + e.amt, 0);
